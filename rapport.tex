@@ -1,0 +1,66 @@
+%! Author = MUHIRWA GABO Oreste
+%! Date = 05/01/2026
+
+\documentclass[11pt]{article}
+
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{hmargin=2.5cm,vmargin=2.5cm}
+
+% --- Informations ---
+\title{Rapport de TP : Reconstruction de surfaces par l'algorithme des Marching Cubes}
+\author{Oreste MUHIRWA GABO \\ Master 2 Informatique et Mobilité}
+\date{5 Janvier 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Introduction}
+Ce rapport présente la mise en œuvre de l'algorithme des \textit{Marching Cubes}, une méthode de géométrie algorithmique permettant de reconstruire une surface polygonale à partir d'un champ scalaire défini sur une grille de voxels (données structurées). L'objectif est d'extraire une isosurface correspondant à une valeur seuil donnée ($isovalue$).
+
+\section{Principes Théoriques}
+L'algorithme repose sur une approche de type "diviser pour régner", traitant chaque cellule (voxel) de la grille de manière indépendante.
+
+\subsection{Configuration des sommets}
+Chaque cube possède 8 sommets. Pour chaque sommet $i$, on compare sa valeur scalaire $V_i$ au seuil $isovalue$. On définit un état binaire :
+\begin{itemize}
+    \item $1$ si $V_i < isovalue$ (le sommet est à l'intérieur).
+    \item $0$ sinon (le sommet est à l'extérieur).
+\end{itemize}
+L'état global du cube est codé sur un octet (8 bits), permettant $2^8 = 256$ configurations possibles. Selon le cours, ces configurations sont réduites à 15 cas de base par symétrie.
+
+\subsection{Interpolation Linéaire}
+Pour obtenir une surface lisse, la position du sommet du triangle sur l'arête n'est pas simplement le milieu, mais est calculée par interpolation linéaire entre les deux sommets $P_1$ et $P_2$ de l'arête :
+$$P = P_1 + \frac{isovalue - V_1}{V_2 - V_1}(P_2 - P_1)$$
+Où $V_1$ et $V_2$ sont les valeurs scalaires respectives aux points $P_1$ et $P_2$.
+
+\section{Implémentation Technique}
+\subsection{Structure du code}
+Le code a été développé en Python en utilisant la bibliothèque \textbf{Plotly} pour la visualisation 3D. Les étapes clés sont :
+\begin{enumerate}
+    \item \textbf{Génération du volume :} Création d'une grille 3D via \texttt{numpy.meshgrid}.
+    \item \textbf{Calcul de l'index :} Utilisation d'opérateurs binaires (\texttt{config |= (1 << i)}) pour identifier le cas de chaque voxel.
+    \item \textbf{Génération du maillage :} Extraction des triangles via une table de correspondance (\texttt{MC\_CASES}).
+\end{enumerate}
+
+\section{Résultats et Analyse}
+\subsection{Cas de la sphère}
+La sphère, définie par l'équation $x^2 + y^2 + z^2 = r^2$, a été reconstruite avec succès. L'influence de la résolution de la grille a été observée : une résolution faible produit une surface facettée, tandis qu'une résolution élevée tend vers la sphère parfaite.
+
+\subsection{Cas du Tore}
+Le test sur le tore (forme non-convexe) a mis en évidence les limites de la table simplifiée à 15 cas. Certains "trous" peuvent apparaître si la configuration binaire rencontrée n'est pas présente dans le dictionnaire réduit.
+
+\section{Conclusion}
+Ce TP a permis de comprendre le passage de données volumiques (voxels) à des données surfaciques (triangles). L'algorithme des Marching Cubes reste une référence pour l'imagerie médicale et la simulation physique en raison de sa simplicité et de sa rapidité.
+
+\end{document}
